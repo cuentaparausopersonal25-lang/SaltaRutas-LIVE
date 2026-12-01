@@ -1,0 +1,20 @@
+{
+  "name": "SaltaRutas LIVE",
+  "short_name": "SaltaRutas",
+  "description": "Mapa, alertas y reportes ciudadanos de información vial de Salta.",
+  "lang": "es-AR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071426",
+  "theme_color": "#071426",
+  "icons": [
+    {
+      "src": "/static/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
