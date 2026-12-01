@@ -83,11 +83,17 @@ def reportar():
     if not kind or len(desc) < 12:
         flash("Completá el tipo de incidente y una descripción de al menos 12 caracteres.", "error")
         return redirect(url_for("index") + "#reportar")
+    raw_lat = request.form.get("latitude", "").strip()
+    raw_lon = request.form.get("longitude", "").strip()
+    if bool(raw_lat) != bool(raw_lon):
+        flash("Para adjuntar una ubicación necesitamos latitud y longitud.", "error")
+        return redirect(url_for("index") + "#reportar")
     try:
-        lat = float(request.form["latitude"]) if request.form.get("latitude") else None
-        lon = float(request.form["longitude"]) if request.form.get("longitude") else None
+        lat = float(raw_lat) if raw_lat else None
+        lon = float(raw_lon) if raw_lon else None
     except ValueError:
-        lat = lon = None
+        flash("Las coordenadas recibidas no son válidas.", "error")
+        return redirect(url_for("index") + "#reportar")
     if lat is not None and not (-26.5 <= lat <= -21.5 and -68.8 <= lon <= -62.0):
         flash("La ubicación no parece estar dentro de Salta. Revisala.", "error")
         return redirect(url_for("index") + "#reportar")
@@ -184,5 +190,18 @@ def create_admin():
     db.session.add(u); db.session.commit()
     print("Administrador creado.")
 
-with app.app_context(): db.create_all()
+with app.app_context():
+    db.create_all()
+    # En Render, crear el administrador inicial automáticamente si aún no existe.
+    # Nunca se sobrescribe la contraseña de una cuenta ya creada.
+    admin_username = os.getenv("ADMIN_USERNAME")
+    admin_password = os.getenv("ADMIN_PASSWORD")
+    if admin_username and admin_password:
+        existing_admin = User.query.filter_by(username=admin_username).first()
+        if not existing_admin:
+            initial_admin = User(username=admin_username, role="admin")
+            initial_admin.set_password(admin_password)
+            db.session.add(initial_admin)
+            db.session.commit()
+
 if __name__ == "__main__": app.run()
