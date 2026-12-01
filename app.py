@@ -1,7 +1,7 @@
 import os
 from datetime import datetime, timezone
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -173,6 +173,13 @@ def fuentes(): return render_template("sources.html")
 
 @app.route("/proyecto")
 def proyecto(): return render_template("project.html")
+
+@app.route("/service-worker.js")
+def service_worker():
+    response = send_from_directory("static", "sw.js", mimetype="application/javascript")
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 @app.route("/health")
 def health(): return jsonify(status="ok", service="SaltaRutas LIVE", timestamp_utc=datetime.now(timezone.utc).isoformat())
