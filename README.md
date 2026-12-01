@@ -12,7 +12,7 @@ Base funcional inicial para información vial provincial, mapa, reportes ciudada
 ## Render
 Build: `pip install -r requirements.txt`
 Start: `gunicorn app:app`
-El `render.yaml` define PostgreSQL y solicita `ADMIN_USERNAME` y `ADMIN_PASSWORD`. Render genera `SECRET_KEY`.
+El `render.yaml` define PostgreSQL y solicita `ADMIN_USERNAME` y `ADMIN_PASSWORD`. Render genera `SECRET_KEY`. En el primer arranque, la aplicación crea automáticamente el usuario administrador si esas dos variables están configuradas y el usuario todavía no existe. Por seguridad, no cambia la contraseña de una cuenta ya creada; para cambiarla hay que implementar un procedimiento de recuperación o actualización controlada.
 
 ## Incluye
 - Mapa Leaflet con OpenStreetMap.
@@ -23,4 +23,4 @@ El `render.yaml` define PostgreSQL y solicita `ADMIN_USERNAME` y `ADMIN_PASSWORD
 - SQLite local y PostgreSQL mediante `DATABASE_URL`.
 
 ## Límites
-No se integra automáticamente con Vialidad o SMN en esta primera versión. La página pública no declara rutas habilitadas/cortadas. El mapa base no informa transitabilidad. Antes de abrir a gran escala, añadir CSRF, rate limiting, CAPTCHA, pruebas, almacenamiento de imágenes y protocolo operativo de verificación.
+No se integra automáticamente con Vialidad o SMN en esta primera versión. La página pública no declara rutas habilitadas/cortadas. El mapa base no informa transitabilidad. Antes de abrir a gran escala, añadir protección CSRF, rate limiting, CAPTCHA, pruebas automatizadas, almacenamiento de imágenes y protocolo operativo de verificación.
