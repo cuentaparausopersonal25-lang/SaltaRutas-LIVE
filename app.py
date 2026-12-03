@@ -75,7 +75,7 @@ def index():
 @app.route("/api/reports")
 def api_reports():
     rows = Report.query.filter(Report.latitude.isnot(None), Report.longitude.isnot(None), Report.status.in_(["En verificación", "Verificado"])).all()
-    return jsonify([dict(id=r.id, type=r.incident_type, status=r.status, lat=r.latitude, lon=r.longitude, description=r.description[:200], route=r.route_name) for r in rows])
+    return jsonify([dict(id=r.id, type=r.incident_type, status=r.status, lat=r.latitude, lon=r.longitude, description=r.description[:200], route=r.route_name, location=r.location_name) for r in rows])
 
 @app.route("/reportar", methods=["POST"])
 def reportar():
