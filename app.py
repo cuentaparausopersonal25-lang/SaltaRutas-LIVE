@@ -28,27 +28,20 @@ login.login_view = "admin_login"
 def protect_post_requests():
     if request.method == "POST":
         supplied = request.form.get("_csrf_token", "")
-        expected = request.cookies.get("csrf_token", "")
+        expected = session.get("_csrf_token", "")
         if not supplied or not expected or not hmac.compare_digest(supplied, expected):
             return "Solicitud rechazada: token de seguridad inválido. Recargá la página.", 400
 
 @app.context_processor
 def inject_csrf_token():
-    from flask import g
-    token = request.cookies.get("csrf_token")
+    token = session.get("_csrf_token")
     if not token:
         token = secrets.token_urlsafe(32)
-        g.new_csrf_token = token
-    else:
-        g.new_csrf_token = None
+        session["_csrf_token"] = token
     return {"csrf_token": token}
 
 @app.after_request
 def set_security_headers(response):
-    from flask import g
-    token = getattr(g, "new_csrf_token", None)
-    if token:
-        response.set_cookie("csrf_token", token, secure=request.is_secure, httponly=True, samesite="Lax")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
