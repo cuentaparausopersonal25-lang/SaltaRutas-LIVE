@@ -14,7 +14,8 @@
   filtered.forEach(r=>{
    const verified=r.status==='Verificado', color=verified?'#32c78b':'#1687ff';
    const marker=L.circleMarker([r.lat,r.lon],{radius:9,color,weight:3,fillColor:color,fillOpacity:.75});
-   marker.bindPopup('<div class="map-popup"><b>'+esc(r.type)+'</b><span class="popup-state">'+esc(r.status)+'</span><p>'+esc(r.route||r.location||'Zona no especificada')+'</p><small>'+esc(r.description)+'</small><p class="popup-warning">Reporte ciudadano · No es un estado oficial de ruta.</p></div>');
+   const when=r.created_at?new Date(r.created_at).toLocaleString('es-AR'):'Fecha no disponible';
+   marker.bindPopup('<div class="map-popup"><b>'+esc(r.type)+'</b><span class="popup-state">'+esc(r.status)+'</span><p>'+esc(r.route||r.location||'Zona no especificada')+'</p><small>'+esc(r.description)+'</small><small>Fecha del reporte: '+esc(when)+'</small><small>Origen: '+esc(r.source||'Reporte ciudadano')+'</small><p class="popup-warning">Reporte ciudadano · No es un estado oficial de ruta.</p></div>');
    markers.addLayer(marker);
   });
   const counter=document.getElementById('mapCount');
