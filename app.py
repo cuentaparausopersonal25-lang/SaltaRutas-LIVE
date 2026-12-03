@@ -12,6 +12,8 @@ from flask_limiter.util import get_remote_address
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "local-development-only-change-me")
 uri = os.getenv("DATABASE_URL", "sqlite:///saltarutas.db")
 if uri.startswith("postgres://"): uri = uri.replace("postgres://", "postgresql://", 1)
@@ -19,7 +21,7 @@ app.config["SQLALCHEMY_DATABASE_URI"] = uri
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db = SQLAlchemy(app)
 login = LoginManager(app)
-limiter = Limiter(get_remote_address, app=app, default_limits=[], storage_uri="memory://")
+limiter = Limiter(get_remote_address, app=app, default_limits=[], storage_uri=os.getenv("RATELIMIT_STORAGE_URI", "memory://"))
 login.login_view = "admin_login"
 
 @app.before_request
@@ -112,7 +114,9 @@ def index():
 @app.route("/api/reports")
 def api_reports():
     rows = Report.query.filter(Report.latitude.isnot(None), Report.longitude.isnot(None), Report.status.in_(["En verificación", "Verificado"])).all()
-    return jsonify([dict(id=r.id, type=r.incident_type, status=r.status, lat=r.latitude, lon=r.longitude, description=r.description[:200], route=r.route_name, location=r.location_name) for r in rows])
+    response = jsonify([dict(id=r.id, type=r.incident_type, status=r.status, lat=r.latitude, lon=r.longitude, description=r.description[:200], route=r.route_name, location=r.location_name, created_at=r.created_at.isoformat() if r.created_at else None, source=r.source or "Reporte ciudadano") for r in rows])
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 @app.route("/reportar", methods=["POST"])
 @limiter.limit("5 per hour")
