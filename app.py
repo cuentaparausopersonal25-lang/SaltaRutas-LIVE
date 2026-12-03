@@ -1,12 +1,17 @@
 import os
+import hmac
+import secrets
 from datetime import datetime, timezone
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, send_from_directory
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, send_from_directory, session
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "local-development-only-change-me")
 uri = os.getenv("DATABASE_URL", "sqlite:///saltarutas.db")
 if uri.startswith("postgres://"): uri = uri.replace("postgres://", "postgresql://", 1)
@@ -14,7 +19,39 @@ app.config["SQLALCHEMY_DATABASE_URI"] = uri
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db = SQLAlchemy(app)
 login = LoginManager(app)
+limiter = Limiter(get_remote_address, app=app, default_limits=[], storage_uri="memory://")
 login.login_view = "admin_login"
+
+@app.before_request
+def protect_post_requests():
+    if request.method == "POST":
+        supplied = request.form.get("_csrf_token", "")
+        expected = request.cookies.get("csrf_token", "")
+        if not supplied or not expected or not hmac.compare_digest(supplied, expected):
+            return "Solicitud rechazada: token de seguridad inválido. Recargá la página.", 400
+
+@app.context_processor
+def inject_csrf_token():
+    from flask import g
+    token = request.cookies.get("csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        g.new_csrf_token = token
+    else:
+        g.new_csrf_token = None
+    return {"csrf_token": token}
+
+@app.after_request
+def set_security_headers(response):
+    from flask import g
+    token = getattr(g, "new_csrf_token", None)
+    if token:
+        response.set_cookie("csrf_token", token, secure=request.is_secure, httponly=True, samesite="Lax")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(self)")
+    return response
 
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -78,7 +115,10 @@ def api_reports():
     return jsonify([dict(id=r.id, type=r.incident_type, status=r.status, lat=r.latitude, lon=r.longitude, description=r.description[:200], route=r.route_name, location=r.location_name) for r in rows])
 
 @app.route("/reportar", methods=["POST"])
+@limiter.limit("5 per hour")
 def reportar():
+    if request.form.get("website", "").strip():
+        return "Solicitud rechazada.", 400
     kind, desc = request.form.get("incident_type", "").strip(), request.form.get("description", "").strip()
     if not kind or len(desc) < 12:
         flash("Completá el tipo de incidente y una descripción de al menos 12 caracteres.", "error")
@@ -105,6 +145,7 @@ def reportar():
     return redirect(url_for("index") + "#reportar")
 
 @app.route("/admin/login", methods=["GET", "POST"])
+@limiter.limit("10 per 15 minutes", methods=["POST"])
 def admin_login():
     if request.method == "POST":
         u = User.query.filter_by(username=request.form.get("username","").strip()).first()
@@ -114,7 +155,7 @@ def admin_login():
         flash("Usuario o contraseña incorrectos.", "error")
     return render_template("login.html")
 
-@app.route("/admin/logout")
+@app.route("/admin/logout", methods=["POST"])
 @login_required
 def admin_logout():
     logout_user()
