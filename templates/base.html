@@ -16,7 +16,7 @@
 <header><a class="brand" href="/">SR <span>SaltaRutas <b>LIVE</b><small>Información vial de Salta</small></span></a>
 <nav><a href="/">Inicio</a><a href="/#mapa">Mapa</a><a href="/#reportar">Reportar</a><a href="/fuentes">Fuentes</a><a href="/proyecto">Proyecto</a>
 <button type="button" id="installApp" class="install-app" hidden>＋ Instalar app</button>
-{% if current_user.is_authenticated %}<a href="/admin">Admin</a><a href="/admin/logout">Salir</a>{% else %}<a href="/admin/login">Acceso</a>{% endif %}</nav></header>
+{% if current_user.is_authenticated %}<a href="/admin">Admin</a><form class="nav-logout" method="post" action="/admin/logout"><input type="hidden" name="_csrf_token" value="{{csrf_token}}"><button type="submit">Salir</button></form>{% else %}<a href="/admin/login">Acceso</a>{% endif %}</nav></header>
 <div id="appNotice" class="app-notice" role="status" aria-live="polite" hidden></div>
 {% with ms=get_flashed_messages(with_categories=true) %}{% for c,m in ms %}<div class="flash {{c}}">{{m}}</div>{% endfor %}{% endwith %}
 <main>{% block content %}{% endblock %}</main>
