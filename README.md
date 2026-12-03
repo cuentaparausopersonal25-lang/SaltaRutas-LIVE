@@ -24,3 +24,10 @@ El `render.yaml` define PostgreSQL y solicita `ADMIN_USERNAME` y `ADMIN_PASSWORD
 
 ## Límites
 No se integra automáticamente con Vialidad o SMN en esta primera versión. La página pública no declara rutas habilitadas/cortadas. El mapa base no informa transitabilidad. Antes de abrir a gran escala, añadir protección CSRF, rate limiting, CAPTCHA, pruebas automatizadas, almacenamiento de imágenes y protocolo operativo de verificación.
+
+
+## Aplicación instalable (PWA)
+- Manifest, icono, botón de instalación y Service Worker.
+- La caché guarda recursos estáticos y una pantalla offline; no conserva páginas con alertas/reportes para evitar mostrar información vial vieja como si estuviera actualizada.
+- El mapa, los reportes, las alertas y el panel necesitan conexión para consultar datos recientes.
+- En Android/Chrome y navegadores compatibles se puede instalar desde el botón o el menú del navegador.
